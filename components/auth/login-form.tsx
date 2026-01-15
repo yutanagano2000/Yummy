@@ -14,10 +14,29 @@ export function LoginForm() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    // バリデーションエラー状態を管理
+    const [errors, setErrors] = useState<{ email: boolean; password: boolean }>({
+      email: false,
+      password: false,
+    });
+
   // フォーム送信時に実行される関数を定義している
   // 通常HTMLのフォームを送信すると、ページがリロードされるが、preventDefaultにすることで、デフォルト動作を止めることができる。
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // バリデーションチェック
+    const newErrors = {
+      email: email.trim() === "",
+      password: password.trim() === "",
+    };
+    setErrors(newErrors);
+
+    // エラーがある場合は処理を中断
+    if (newErrors.email || newErrors.password) {
+      return;
+    }
+
     // フォーム送信時にはローディング処理を実行する。
     setIsLoading(true);
     
@@ -40,6 +59,21 @@ export function LoginForm() {
     }
   };
 
+  // 入力時にエラー状態をクリア
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEmail(e.target.value);
+    if (errors.email) {
+      setErrors((prev) => ({ ...prev, email: false }));
+    }
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setPassword(e.target.value);
+    if (errors.password) {
+      setErrors((prev) => ({ ...prev, password: false }));
+    }
+  };
+
   return (
     <Card className="w-full max-w-[350px] gap-10 h-[400px]">
       <CardHeader>
@@ -49,7 +83,7 @@ export function LoginForm() {
         </CardDescription>
       </CardHeader>
       <CardContent className="gap-30">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -57,9 +91,9 @@ export function LoginForm() {
             //   type="email"
               placeholder="example@email.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              onChange={handleEmailChange}
               disabled={isLoading}
+              className={errors.email ? "border-red-500 border-2" : ""}
             />
           </div>
           <div className="space-y-2">
@@ -69,9 +103,9 @@ export function LoginForm() {
               type="password"
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+              onChange={handlePasswordChange}
               disabled={isLoading}
+              className={errors.password ? "border-red-500 border-2" : ""}
             />
           </div>
           <Button 
