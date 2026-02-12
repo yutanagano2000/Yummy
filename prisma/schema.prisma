@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ユーザー（サロンオーナー）
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  name          String
+  salonName     String?
+  monthlyTarget Int           @default(0)
+  customers     Customer[]
+  journals      Journal[]
+  tags          Tag[]
+  appointments  Appointment[]
+  menus         Menu[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("users")
+}
+
+// 顧客
+model Customer {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  nameKana     String?
+  phone        String?
+  email        String?
+  birthDate    DateTime?
+  memo         String?
+  visits       Visit[]
+  tags         CustomerTag[]
+  appointments Appointment[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([userId])
+  @@map("customers")
+}
+
+// 来店記録
+model Visit {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  visitDate  DateTime
+  menuName   String
+  amount     Int
+  memo       String?
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+  @@index([visitDate])
+  @@map("visits")
+}
+
+// ジャーナル
+model Journal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  type      String   @default("text") // "text" | "voice"
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("journals")
+}
+
+// タグ
+model Tag {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String        @default("#f8a5c2")
+  customers CustomerTag[]
+  createdAt DateTime      @default(now())
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("tags")
+}
+
+// 顧客とタグの中間テーブル
+model CustomerTag {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tagId      String
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([customerId, tagId])
+  @@index([customerId])
+  @@index([tagId])
+  @@map("customer_tags")
+}
+
+// 予約
+model Appointment {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName String?   // 顧客未登録の場合の名前
+  startTime   DateTime
+  endTime     DateTime?
+  menuName    String
+  memo        String?
+  status      String    @default("scheduled") // scheduled, completed, cancelled
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([customerId])
+  @@index([startTime])
+  @@map("appointments")
+}
+
+// メニュー
+model Menu {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  price        Int      @default(0)
+  duration     Int      @default(60) // 所要時間（分）
+  description  String?
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("menus")
+}

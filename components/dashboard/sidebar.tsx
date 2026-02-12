@@ -3,14 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconHome, IconSettings, IconUsers, IconChartBar, IconNotebook, IconHeart, IconSparkles, IconStar, IconMenu2, IconX, IconLock } from "@tabler/icons-react";
+import { IconHome, IconSettings, IconUsers, IconChartBar, IconNotebook, IconHeart, IconSparkles, IconStar, IconMenu2, IconX, IconLock, IconLogout, IconCalendarEvent, IconCut, IconBell } from "@tabler/icons-react";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
 const navItems = [
   { href: "/dashboard", label: "ホーム", icon: IconHome, locked: false },
-  { href: "/dashboard/analytics", label: "分析", icon: IconChartBar, locked: true },
-  { href: "/dashboard/users", label: "ユーザー", icon: IconUsers, locked: true },
-  { href: "/dashboard/journal", label: "ジャーナル", icon: IconNotebook, locked: true },
-  { href: "/dashboard/settings", label: "設定", icon: IconSettings, locked: true },
+  { href: "/dashboard/appointments", label: "予約管理", icon: IconCalendarEvent, locked: false },
+  { href: "/dashboard/customers", label: "顧客管理", icon: IconUsers, locked: false },
+  { href: "/dashboard/menus", label: "メニュー", icon: IconCut, locked: false },
+  { href: "/dashboard/reminders", label: "リマインダー", icon: IconBell, locked: false },
+  { href: "/dashboard/analytics", label: "分析", icon: IconChartBar, locked: false },
+  { href: "/dashboard/journal", label: "ジャーナル", icon: IconNotebook, locked: false },
+  { href: "/dashboard/settings", label: "設定", icon: IconSettings, locked: false },
 ];
 
 function YummyLogo({ className }: { className?: string }) {
@@ -61,7 +66,15 @@ function YummyLogo({ className }: { className?: string }) {
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+
+  const handleLogout = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
 
   return (
     <>
@@ -126,7 +139,7 @@ export function Sidebar() {
       <nav className="relative px-4 space-y-2 mt-4">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href;
+          const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
           
           // ロックされている場合はクリック不可にする
           if (item.locked) {
@@ -179,8 +192,21 @@ export function Sidebar() {
         })}
       </nav>
       
+      {/* ログアウトボタン */}
+      <div className="absolute bottom-20 left-0 right-0 px-4">
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[#8b7082] hover:bg-white/80 hover:text-[#5c3d4e] transition-all"
+        >
+          <div className="p-1.5 rounded-xl bg-[#fce4ec]">
+            <IconLogout className="w-5 h-5" />
+          </div>
+          <span className="font-bold">ログアウト</span>
+        </button>
+      </div>
+
       {/* 下部装飾 */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 text-[#c9a5b8]">
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 text-[#c9a5b8]">
         <IconHeart className="w-4 h-4 fill-current" />
         <span className="text-xs font-medium">Made with love</span>
         <IconHeart className="w-4 h-4 fill-current" />

@@ -66,7 +66,7 @@ export function FileWindow({ title, children, className, showSocialBar = true }:
       )}
       
       {/* ウィンドウコンテンツ - ドット柄 */}
-      <div className="p-3 sm:p-4 lg:p-5 bg-[#fff0f5] bg-dots relative flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className="p-3 sm:p-4 lg:p-5 bg-[#fff0f5] bg-dots relative flex-1 flex flex-col min-h-0 overflow-auto">
         {children}
       </div>
     </div>
